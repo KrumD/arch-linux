@@ -1,0 +1,15 @@
+# Nach /etc/pacman.d/hooks/ legen, das Skript nach /usr/local/bin/efi-sync.
+# Die Zahl 95 sorgt dafür, dass der Hook nach 90-mkinitcpio-install läuft und das neue Initramfs schon da ist.
+
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/lib/modules/*/vmlinuz
+Target = usr/lib/initcpio/*
+Target = boot/intel-ucode.img
+
+[Action]
+Description = Kernel auf die EFI-Partition kopieren ...
+When = PostTransaction
+Exec = /usr/local/bin/efi-sync

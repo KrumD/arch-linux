@@ -1,0 +1,25 @@
+#!/bin/sh
+# Kopiert Kernel, Initramfs und Microcode von /boot auf die EFI-Partition.
+# Läuft nach jedem Kernel-Update über den Pacman-Hook 95-efi-sync.hook, lässt sich aber auch von Hand starten.
+set -eu
+quelle=${EFI_SYNC_QUELLE:-/boot}
+ziel=${EFI_SYNC_ZIEL:-/efi}
+
+if ! mountpoint -q "$ziel"; then
+	echo "efi-sync: $ziel ist nicht eingehängt, der Bootloader sieht den neuen Kernel nicht." >&2
+	exit 1
+fi
+
+kopiere() {
+	cmp -s "$quelle/$1" "$ziel/$1" && return 0
+	# Erst unter anderem Namen schreiben, damit bei einem Abbruch die alte Datei erhalten bleibt.
+	cp "$quelle/$1" "$ziel/$1.neu"
+	sync -f "$ziel/$1.neu"
+	mv -f "$ziel/$1.neu" "$ziel/$1"
+	echo "efi-sync: $1 kopiert"
+}
+
+# Ohne diese beiden startet das System nicht, deshalb bricht das Skript ab, wenn eine fehlt.
+kopiere initramfs-linux.img
+kopiere vmlinuz-linux
+if [ -f "$quelle/intel-ucode.img" ]; then kopiere intel-ucode.img; fi
