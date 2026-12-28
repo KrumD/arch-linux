@@ -1,0 +1,18 @@
+#!/bin/sh
+# Zeigt, ob WLAN oder Kabel verbunden ist, beim WLAN auch die Signalstärke.
+set -u
+netz=${NETZ:-/sys/class/net}
+funk=${FUNK:-/proc/net/wireless}
+an() { [ "$(cat "$1/operstate" 2>/dev/null)" = up ]; }
+
+for geraet in "$netz"/e*; do
+	an "$geraet" && { printf '󰈀\n'; exit 0; }
+done
+for geraet in "$netz"/w*; do
+	an "$geraet" || continue
+	# Dritte Spalte: Verbindungsqualität von 0 bis 70
+	guete=$(awk -v g="${geraet##*/}:" '$1 == g { printf "%.0f", $3 * 100 / 70 }' "$funk" 2>/dev/null)
+	printf '󰖩 %s\n' "${guete:+$guete%}"
+	exit 0
+done
+printf '󰖪\n'

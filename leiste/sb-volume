@@ -1,0 +1,24 @@
+#!/bin/sh
+# Lautstärke über PipeWire.
+# Linksklick: stumm an und aus. Mausrad: in Schritten von 5 %, höchstens 125 %.
+set -u
+ziel=@DEFAULT_AUDIO_SINK@
+
+case "${BLOCK_BUTTON:-}" in
+	1) wpctl set-mute "$ziel" toggle ;;
+	4) wpctl set-volume -l 1.25 "$ziel" 5%+ ;;
+	5) wpctl set-volume "$ziel" 5%- ;;
+esac
+
+# Antwort von wpctl: „Volume: 0.45“ oder „Volume: 0.45 [MUTED]“
+stand=$(wpctl get-volume "$ziel" 2>/dev/null) || exit 0
+case "$stand" in
+	*MUTED*) printf '󰖁\n'; exit 0 ;;
+esac
+
+prozent=$(printf '%s\n' "$stand" | LC_ALL=C awk '{ printf "%.0f", $2 * 100 }')
+if [ "$prozent" -ge 70 ]; then symbol='󰕾'
+elif [ "$prozent" -ge 30 ]; then symbol='󰖀'
+else symbol='󰕿'
+fi
+printf '%s %s%%\n' "$symbol" "$prozent"

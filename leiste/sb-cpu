@@ -1,0 +1,19 @@
+#!/bin/sh
+# Auslastung des Prozessors seit dem letzten Aufruf.
+# Der alte Stand liegt im Laufzeitordner. So muss das Skript nicht warten und hält die Leiste nicht auf.
+set -u
+quelle=${PROC_STAT:-/proc/stat}
+merker=${XDG_RUNTIME_DIR:-/tmp}/sb-cpu
+
+# Erste Zeile: cpu user nice system idle iowait irq softirq steal
+read -r _ user nice system idle iowait irq softirq steal _ < "$quelle"
+summe=$((user + nice + system + idle + iowait + irq + softirq + steal))
+ruhe=$((idle + iowait))
+
+alt_summe=0 alt_ruhe=0
+[ -r "$merker" ] && read -r alt_summe alt_ruhe < "$merker"
+printf '%s %s\n' "$summe" "$ruhe" > "$merker"
+
+dauer=$((summe - alt_summe))
+[ "$dauer" -gt 0 ] || exit 0
+printf '󰘚 %s%%\n' "$((100 * (dauer - ruhe + alt_ruhe) / dauer))"

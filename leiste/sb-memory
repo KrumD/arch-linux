@@ -1,0 +1,8 @@
+#!/bin/sh
+# Belegter Arbeitsspeicher. „MemAvailable“ rechnet den Zwischenspeicher heraus, den Linux jederzeit freigibt.
+set -u
+LC_ALL=C awk '
+	/^MemTotal:/ { gesamt = $2 }
+	/^MemAvailable:/ { frei = $2 }
+	END { if (gesamt) printf "󰍛 %.1f GB\n", (gesamt - frei) / 1048576 }
+' "${PROC_MEMINFO:-/proc/meminfo}"

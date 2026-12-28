@@ -1,0 +1,21 @@
+#!/bin/sh
+# Ladestand des Akkus.
+set -u
+akku=${AKKU:-/sys/class/power_supply/BAT0}
+[ -r "$akku/capacity" ] || exit 0
+
+prozent=$(cat "$akku/capacity")
+case "$(cat "$akku/status")" in
+	Charging) symbol='󰂄' ;;
+	*)
+		case "$prozent" in
+			100|9[5-9]) symbol='󰁹' ;;
+			9?|8[5-9]) symbol='󰂂' ;;
+			[78]?) symbol='󰂁' ;;
+			[56]?) symbol='󰁿' ;;
+			[34]?) symbol='󰁽' ;;
+			[12]?) symbol='󰁻' ;;
+			*) symbol='󰁺' ;;
+		esac ;;
+esac
+printf '%s %s%%\n' "$symbol" "$prozent"

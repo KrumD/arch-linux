@@ -1,0 +1,13 @@
+#!/bin/sh
+# Wetter von wttr.in. Der Ort steht in der Variable WETTER_ORT, zum Beispiel in ~/.config/shell/profile.
+# Ohne Netz bleibt der letzte Stand stehen, höchstens drei Stunden lang.
+set -u
+ort=${WETTER_ORT:-}
+[ -n "$ort" ] || exit 0
+merker=${XDG_CACHE_HOME:-$HOME/.cache}/sb-forecast
+mkdir -p "${merker%/*}"
+
+if neu=$(curl -fsS --max-time 5 "https://wttr.in/$ort?format=%c%t&m" 2>/dev/null) && [ -n "$neu" ]; then
+	printf '%s\n' "$neu" > "$merker"
+fi
+find "$merker" -mmin -180 -exec cat {} \; 2>/dev/null | tr -s ' '

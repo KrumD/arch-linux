@@ -1,0 +1,17 @@
+#!/bin/sh
+# Helligkeit des Displays. Mausrad: in Schritten von 5 %.
+set -u
+
+# Die maschinenlesbare Ausgabe trennt mit Kommas, im vierten Feld steht der Wert in Prozent.
+lies() { brightnessctl -m 2>/dev/null | cut -d, -f4 | tr -d '%'; }
+
+prozent=$(lies)
+[ -n "$prozent" ] || exit 0
+
+case "${BLOCK_BUTTON:-}" in
+	4) brightnessctl -q set 5%+; prozent=$(lies) ;;
+	# Unter 5 % geht es nicht, sonst ist der Bildschirm schwarz.
+	5) [ "$prozent" -gt 5 ] && brightnessctl -q set 5%-; prozent=$(lies) ;;
+esac
+
+printf '󰃟 %s%%\n' "$prozent"

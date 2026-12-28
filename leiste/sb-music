@@ -1,0 +1,16 @@
+#!/bin/sh
+# Laufender Titel. Linksklick: Pause. Mausrad: vor und zurück.
+set -u
+case "${BLOCK_BUTTON:-}" in
+	1) playerctl play-pause ;;
+	4) playerctl next ;;
+	5) playerctl previous ;;
+esac 2>/dev/null
+
+case "$(playerctl status 2>/dev/null)" in
+	Playing) symbol='󰝚' ;;
+	Paused) symbol='󰏤' ;;
+	*) exit 0 ;;
+esac
+titel=$(playerctl metadata --format '{{ artist }} – {{ title }}' 2>/dev/null) || exit 0
+printf '%s %.60s\n' "$symbol" "$titel"
